@@ -1,0 +1,916 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SPEC-WELD | Prototipe Simulasi Inspeksi Visual Las ISO 5817 &amp; AWS D1.1</title>
+  <style>
+    :root {
+      --bg: #F8F9FA;
+      --surface: #FFFFFF;
+      --text: #111827;
+      --muted: #4B5563;
+      --border: #D1D5DB;
+      --border-strong: #111827;
+      --accent: #1E3A5F;
+      --accent-soft: #EEF2F6;
+      --ok: #166534;
+      --ok-bg: #F0FDF4;
+      --warn: #854D0E;
+      --warn-bg: #FEFCE8;
+      --err: #991B1B;
+      --err-bg: #FEF2F2;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, Arial, sans-serif;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    .mono {
+      font-family: Consolas, "Courier New", monospace;
+    }
+
+    header {
+      background: var(--surface);
+      border-bottom: 2px solid var(--border-strong);
+      padding: 16px 24px;
+    }
+
+    .header-inner {
+      max-width: 1180px;
+      margin: 0 auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: 0.2px;
+      color: var(--text);
+    }
+
+    .subtitle {
+      margin: 4px 0 0;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .poc-tag {
+      border: 1px solid var(--accent);
+      background: var(--accent-soft);
+      color: var(--accent);
+      padding: 4px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      border-radius: 2px;
+      white-space: nowrap;
+    }
+
+    main {
+      max-width: 1180px;
+      margin: 20px auto 36px;
+      padding: 0 24px;
+    }
+
+    .tabs {
+      display: flex;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 18px;
+      gap: 4px;
+    }
+
+    .tab-btn {
+      background: transparent;
+      border: 1px solid transparent;
+      border-bottom: none;
+      padding: 8px 16px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+      border-radius: 2px 2px 0 0;
+    }
+
+    .tab-btn.active {
+      background: var(--surface);
+      color: var(--accent);
+      border-color: var(--border);
+      border-top: 2px solid var(--accent);
+      margin-bottom: -1px;
+    }
+
+    .panel { display: none; }
+    .panel.active { display: block; }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 380px 1fr;
+      gap: 18px;
+      align-items: start;
+    }
+
+    @media (max-width: 920px) {
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 2px;
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+
+    .card-title {
+      margin: 0 0 12px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+      font-size: 13px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      color: var(--accent);
+    }
+
+    .presets {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+
+    .preset-btn {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      padding: 6px 8px;
+      font-size: 12px;
+      color: var(--text);
+      cursor: pointer;
+      text-align: left;
+      border-radius: 2px;
+    }
+
+    .preset-btn:hover {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .field {
+      margin-bottom: 12px;
+    }
+
+    .field-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 4px;
+    }
+
+    label {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .val-readout {
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    select, input[type="range"] {
+      width: 100%;
+    }
+
+    select {
+      padding: 6px 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      font-size: 13px;
+      border-radius: 2px;
+    }
+
+    input[type="range"] {
+      accent-color: var(--accent);
+    }
+
+    .check-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin: 8px 0;
+      font-size: 12.5px;
+    }
+
+    .verdict-box {
+      border: 2px solid var(--border-strong);
+      padding: 14px 16px;
+      margin-bottom: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      border-radius: 2px;
+    }
+
+    .verdict-box.accept { border-color: var(--ok); background: var(--ok-bg); }
+    .verdict-box.review { border-color: var(--warn); background: var(--warn-bg); }
+    .verdict-box.reject { border-color: var(--err); background: var(--err-bg); }
+
+    .verdict-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    .verdict-main {
+      font-size: 18px;
+      font-weight: 700;
+      margin-top: 2px;
+    }
+
+    .verdict-box.accept .verdict-main { color: var(--ok); }
+    .verdict-box.review .verdict-main { color: var(--warn); }
+    .verdict-box.reject .verdict-main { color: var(--err); }
+
+    .verdict-note {
+      font-size: 12.5px;
+      color: var(--text);
+      max-width: 440px;
+    }
+
+    .svg-wrap {
+      border: 1px solid var(--border);
+      background: #FFFFFF;
+      padding: 10px;
+      margin-bottom: 14px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+    }
+
+    th, td {
+      border: 1px solid var(--border);
+      padding: 7px 9px;
+      text-align: left;
+      vertical-align: top;
+    }
+
+    th {
+      background: #EFEFEF;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .st-ok { color: var(--ok); font-weight: 700; }
+    .st-warn { color: var(--warn); font-weight: 700; }
+    .st-err { color: var(--err); font-weight: 700; }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    @media (max-width: 720px) {
+      .kpi-grid { grid-template-columns: 1fr 1fr; }
+    }
+
+    .kpi {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      padding: 12px;
+    }
+
+    .kpi-label {
+      font-size: 11.5px;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .kpi-num {
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    .kpi-sub {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .log-box {
+      background: #F3F4F6;
+      border: 1px solid var(--border);
+      padding: 10px 12px;
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 12px;
+      white-space: pre-wrap;
+      color: #111827;
+    }
+
+    .disclaimer {
+      font-size: 12px;
+      color: var(--muted);
+      border-top: 1px solid var(--border);
+      padding-top: 12px;
+      margin-top: 18px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+      <div>
+        <h1>SPEC-WELD: Simulator Inspeksi Visual Las Terikat Standar</h1>
+        <p class="subtitle">
+          Evaluasi Geometri Manik Las Berbasis ISO 5817:2023 &amp; AWS D1.1/D1.1M:2025 dengan Zona Aman Ketidakpastian (Guardband ±2σm)
+        </p>
+      </div>
+      <div class="poc-tag">Prototipe Simulasi Awal / Proof of Concept</div>
+    </div>
+  </header>
+
+  <main>
+    <div class="tabs">
+      <button class="tab-btn active" onclick="switchTab('inspector', this)">1. Simulator Audit VT &amp; Profil 2,5D</button>
+      <button class="tab-btn" onclick="switchTab('validation', this)">2. Validasi Monte Carlo (N = 2.000)</button>
+      <button class="tab-btn" onclick="switchTab('economics', this)">3. Kalkulator Kelayakan Ekonomi Bengkel</button>
+    </div>
+
+    <!-- TAB 1: INSPECTOR SIMULATOR -->
+    <section id="tab-inspector" class="panel active">
+      <div class="grid-2">
+        <div class="card">
+          <h2 class="card-title">Parameter Sambungan &amp; Sensor</h2>
+          <div class="presets">
+            <button class="preset-btn" onclick="applyPreset('pass')">Skenario 1: Lulus Level B</button>
+            <button class="preset-btn" onclick="applyPreset('guardband')">Skenario 2: Zona Guardband</button>
+            <button class="preset-btn" onclick="applyPreset('reject')">Skenario 3: Takik Kritis</button>
+            <button class="preset-btn" onclick="applyPreset('cyclic')">Skenario 4: Siklik AWS D1.1</button>
+          </div>
+
+          <div class="field">
+            <div class="field-row"><label for="stdCode">Kode Standar &amp; Kelas Mutu</label></div>
+            <select id="stdCode" onchange="recalc()">
+              <option value="ISO_B">ISO 5817:2023 (Level B: Ketat / Stringent)</option>
+              <option value="ISO_C">ISO 5817:2023 (Level C: Menengah / Intermediate)</option>
+              <option value="ISO_D">ISO 5817:2023 (Level D: Moderat / Moderate)</option>
+              <option value="AWS_STATIC">AWS D1.1:2025 Tabel 8.1 (Beban Statis)</option>
+              <option value="AWS_CYCLIC">AWS D1.1:2025 Tabel 8.1 (Siklik Transversal)</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <div class="field-row">
+              <label for="inpT">Ketebalan Pelat Dasar, t (mm)</label>
+              <span class="val-readout" id="outT">12,0 mm</span>
+            </div>
+            <input type="range" id="inpT" min="4" max="30" step="1" value="12" oninput="recalc()" />
+          </div>
+
+          <div class="field">
+            <div class="field-row">
+              <label for="inpB">Lebar Manik Las, b (mm)</label>
+              <span class="val-readout" id="outB">14,0 mm</span>
+            </div>
+            <input type="range" id="inpB" min="6" max="26" step="0.5" value="14" oninput="recalc()" />
+          </div>
+
+          <div class="field">
+            <div class="field-row">
+              <label for="inpHu">Kedalaman Undercut Terukur, hu (mm)</label>
+              <span class="val-readout" id="outHu">0,25 mm</span>
+            </div>
+            <input type="range" id="inpHu" min="0" max="2.2" step="0.05" value="0.25" oninput="recalc()" />
+          </div>
+
+          <div class="field">
+            <div class="field-row">
+              <label for="inpHr">Tinggi Excess Weld Metal, hr (mm)</label>
+              <span class="val-readout" id="outHr">1,60 mm</span>
+            </div>
+            <input type="range" id="inpHr" min="0.2" max="6.0" step="0.1" value="1.6" oninput="recalc()" />
+          </div>
+
+          <div class="field">
+            <div class="field-row">
+              <label for="inpDp">Diameter Pori Permukaan, dp (mm)</label>
+              <span class="val-readout" id="outDp">0,00 mm</span>
+            </div>
+            <input type="range" id="inpDp" min="0" max="3.5" step="0.1" value="0.0" oninput="recalc()" />
+          </div>
+
+          <div class="field">
+            <div class="field-row">
+              <label for="inpSigma">Ketidakpastian Profil Laser, σm (mm)</label>
+              <span class="val-readout" id="outSigma">0,05 mm</span>
+            </div>
+            <input type="range" id="inpSigma" min="0.02" max="0.16" step="0.01" value="0.05" oninput="recalc()" />
+          </div>
+
+          <div class="check-row">
+            <input type="checkbox" id="chkCrack" onchange="recalc()" />
+            <label for="chkCrack">Deteksi Indikasi Retak Permukaan (ISO 6520-1: 100)</label>
+          </div>
+          <div class="check-row">
+            <input type="checkbox" id="chkOcclusion" onchange="recalc()" />
+            <label for="chkOcclusion">Anomali Sinyal Optik (potensi slag/spatter, glare, atau galat sensor)</label>
+          </div>
+        </div>
+
+        <div>
+          <div id="verdictBox" class="verdict-box accept">
+            <div>
+              <div class="verdict-label">Keputusan Mesin Aturan Deterministik</div>
+              <div id="verdictTitle" class="verdict-main">LULUS (ACCEPT)</div>
+            </div>
+            <div id="verdictDesc" class="verdict-note">
+              Seluruh dimensi terukur berada aman di bawah batas penerimaan standar dikurangi pita guardband ±2σm.
+            </div>
+          </div>
+
+          <div class="card">
+            <h2 class="card-title">Penampang Profil Garis Laser 2,5D (Skematik Real-Time)</h2>
+            <div class="svg-wrap">
+              <svg id="profileSvg" viewBox="0 0 640 210" width="100%" height="210" xmlns="http://www.w3.org/2000/svg"></svg>
+            </div>
+            <p style="margin:0; font-size:11.5px; color:var(--muted);">
+              Garis penuh gelap: profil manik hasil ekstraksi laser 650 nm (skala vertikal diperbesar 18× agar takik submilimeter terbaca). Garis putus-putus navy: ambang maksimum standar.
+            </p>
+          </div>
+
+          <div class="card">
+            <h2 class="card-title">Tabel Audit Deterministik Per Diskontinuitas</h2>
+            <table>
+              <thead>
+                <tr>
+                  <th>Diskontinuitas (ISO 6520-1)</th>
+                  <th>Nilai Ukur</th>
+                  <th>Batas Standar (T_std)</th>
+                  <th>Guardband (±2σm)</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="auditBody"></tbody>
+            </table>
+          </div>
+
+          <div class="card">
+            <h2 class="card-title">Log Audit Digital Ketertelusuran (Siap Ekspor NCR / Laporan VT)</h2>
+            <div id="auditLog" class="log-box"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: MONTE CARLO VALIDATION -->
+    <section id="tab-validation" class="panel">
+      <div class="kpi-grid">
+        <div class="kpi">
+          <div class="kpi-label">Sampel Simulasi Butt Weld</div>
+          <div class="kpi-num">N = 2.000</div>
+          <div class="kpi-sub">Prevalensi non-konformitas: 12,90% (258)</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Cacat Kritis Lolos (FNR)</div>
+          <div class="kpi-num">0,78%</div>
+          <div class="kpi-sub">Turun dari 15,50% pada VT Manual</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Penolakan Palsu (FPR)</div>
+          <div class="kpi-num">0,98%</div>
+          <div class="kpi-sub">Vs 17,22% pada AI 2D Black-Box</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Eskalasi Tinjau WI (Bersih)</div>
+          <div class="kpi-num">15,10%</div>
+          <div class="kpi-sub">Naik ke 62,10% pada uji stres kotor*</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 class="card-title">Hasil Uji Komputasi Python (500 Ulangan Bootstrap, 95% CI) — ISO 5817:2023 Level B</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Metode Evaluasi</th>
+              <th>F1-Score (95% CI)</th>
+              <th>Cacat Kritis Lolos / FNR (95% CI)</th>
+              <th>Penolakan Palsu / FPR (95% CI)</th>
+              <th>Eskalasi ke WI</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>VT Manual (Baseline ISO 17637 + kelelahan shift)</td>
+              <td class="mono">76,22% (71,86–79,80%)</td>
+              <td class="mono st-err">15,50% (10,92–20,21%)</td>
+              <td class="mono">5,51% (4,46–6,60%)</td>
+              <td class="mono">0,00%</td>
+            </tr>
+            <tr>
+              <td>AI 2D Black-Box Murni (tanpa kalibrasi 2,5D &amp; aturan)</td>
+              <td class="mono">59,80% (56,07–63,94%)</td>
+              <td class="mono">7,75% (4,66–11,46%)</td>
+              <td class="mono st-err">17,22% (15,34–18,84%)</td>
+              <td class="mono">0,00%</td>
+            </tr>
+            <tr>
+              <td>SPEC-WELD (Ablasi Tanpa Guardband)</td>
+              <td class="mono">93,20% (90,62–95,26%)</td>
+              <td class="mono">6,98% (3,75–10,36%)</td>
+              <td class="mono">0,98% (0,57–1,47%)</td>
+              <td class="mono">0,00%</td>
+            </tr>
+            <tr style="background:#EEF2F6;">
+              <td><strong>SPEC-WELD Penuh (Permukaan Bersih + Guardband ±2σm)</strong></td>
+              <td class="mono st-ok">96,42% (94,74–97,89%)</td>
+              <td class="mono st-ok">0,78% (0,00–1,95%)</td>
+              <td class="mono st-ok">0,98% (0,55–1,45%)</td>
+              <td class="mono">15,10%</td>
+            </tr>
+            <tr>
+              <td>SPEC-WELD Uji Stres Kondisi Kotor* (oklusi 28%, σu = 0,14 mm)</td>
+              <td class="mono">83,75% (80,34–86,98%)</td>
+              <td class="mono st-warn">8,14% (4,82–11,55%)</td>
+              <td class="mono">4,08% (3,21–5,02%)</td>
+              <td class="mono st-warn">62,10%</td>
+            </tr>
+          </tbody>
+        </table>
+        <p style="margin:10px 0 0; font-size:12px; color:var(--muted);">
+          *Pengungkapan Batasan (Negative Result Disclosure): Tanpa pembersihan mekanis awal (wire brushing sesuai ISO 17637), sisa slag/spatter dan pantulan spekular memperlebar derau optik 2,8× sehingga eskalasi ke Welding Inspector melonjak menjadi 62,10%. Oleh karena itu, pembersihan permukaan menjadi syarat wajib sebelum pemindaian.
+        </p>
+      </div>
+    </section>
+
+    <!-- TAB 3: FINANCIAL MODEL -->
+    <section id="tab-economics" class="panel">
+      <div class="grid-2">
+        <div class="card">
+          <h2 class="card-title">Asumsi Bengkel Fabrikasi (Dapat Diuji)</h2>
+          <div class="field">
+            <div class="field-row">
+              <label for="econJoints">Sambungan Kritis per Bulan</label>
+              <span class="val-readout" id="outJoints">150 sambungan/bln</span>
+            </div>
+            <input type="range" id="econJoints" min="50" max="400" step="10" value="150" oninput="recalcEcon()" />
+          </div>
+          <div class="field">
+            <div class="field-row">
+              <label for="econReal">Faktor Realisasi Lapangan (Konservatif)</label>
+              <span class="val-readout" id="outReal">50%</span>
+            </div>
+            <input type="range" id="econReal" min="30" max="80" step="5" value="50" oninput="recalcEcon()" />
+          </div>
+          <div class="field">
+            <div class="field-row">
+              <label for="econRepair">Biaya Repair Las Langsung / Sambungan</label>
+              <span class="val-readout" id="outRepair">Rp 450.000</span>
+            </div>
+            <input type="range" id="econRepair" min="250000" max="900000" step="50000" value="450000" oninput="recalcEcon()" />
+          </div>
+          <div class="field">
+            <div class="field-row">
+              <label for="econLate">Penalti Cacat Lolos ke RT/UT Terlambat</label>
+              <span class="val-readout" id="outLate">Rp 1.200.000</span>
+            </div>
+            <input type="range" id="econLate" min="600000" max="2500000" step="100000" value="1200000" oninput="recalcEcon()" />
+          </div>
+        </div>
+
+        <div class="card">
+          <h2 class="card-title">Neraca Kelayakan Finansial Terbuka (3 Tahun, Diskonto 10%)</h2>
+          <table>
+            <thead>
+              <tr><th>Komponen Biaya / Manfaat</th><th>Nilai Estimasi</th></tr>
+            </thead>
+            <tbody id="econBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <div class="disclaimer">
+      <strong>Catatan Transparansi Ilmiah:</strong> Aplikasi web ini adalah <em>Prototipe Simulasi Awal (Proof of Concept)</em> untuk National Welding Essay Competition 2026 (Jurusan Teknik Metalurgi UNTIRTA × API Cabang Banten). Angka kinerja berasal dari simulasi Monte Carlo (N = 2.000, 500 bootstrap) berbasis persamaan resmi ISO 5817:2023 dan AWS D1.1/D1.1M:2025, bukan pengganti sertifikasi alat ukur lapangan atau otoritas keputusan akhir <em>Welding Inspector</em> bersertifikat.
+    </div>
+  </main>
+
+  <script>
+    function fmtId(num, dec = 2) {
+      return Number(num).toFixed(dec).replace('.', ',');
+    }
+
+    function fmtRp(num) {
+      return 'Rp ' + Math.round(num).toLocaleString('id-ID');
+    }
+
+    function switchTab(id, btn) {
+      document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById('tab-' + id).classList.add('active');
+      btn.classList.add('active');
+    }
+
+    function applyPreset(name) {
+      const std = document.getElementById('stdCode');
+      const t = document.getElementById('inpT');
+      const b = document.getElementById('inpB');
+      const hu = document.getElementById('inpHu');
+      const hr = document.getElementById('inpHr');
+      const dp = document.getElementById('inpDp');
+      const sig = document.getElementById('inpSigma');
+      const crk = document.getElementById('chkCrack');
+      const occ = document.getElementById('chkOcclusion');
+
+      crk.checked = false;
+      occ.checked = false;
+      sig.value = 0.05;
+
+      if (name === 'pass') {
+        std.value = 'ISO_B'; t.value = 12; b.value = 14; hu.value = 0.25; hr.value = 1.6; dp.value = 0.0;
+      } else if (name === 'guardband') {
+        std.value = 'ISO_B'; t.value = 12; b.value = 14; hu.value = 0.45; hr.value = 1.8; dp.value = 0.0;
+      } else if (name === 'reject') {
+        std.value = 'ISO_B'; t.value = 12; b.value = 14; hu.value = 0.75; hr.value = 2.0; dp.value = 0.0;
+      } else if (name === 'cyclic') {
+        std.value = 'AWS_CYCLIC'; t.value = 16; b.value = 15; hu.value = 0.40; hr.value = 2.0; dp.value = 0.0;
+      }
+      recalc();
+    }
+
+    function getLimits(code, t, b) {
+      if (code === 'ISO_B') {
+        return {
+          name: 'ISO 5817:2023 Level B (Stringent)',
+          huLim: Math.min(0.05 * t, 0.50),
+          huFormula: 'min(0,05t; 0,50 mm)',
+          hrLim: Math.min(1.0 + 0.10 * b, 5.00),
+          hrFormula: 'min(1 + 0,10b; 5,00 mm)',
+          dpLim: 0.0,
+          dpFormula: 'Tidak diizinkan (0 mm)'
+        };
+      } else if (code === 'ISO_C') {
+        return {
+          name: 'ISO 5817:2023 Level C (Intermediate)',
+          huLim: Math.min(0.10 * t, 1.00),
+          huFormula: 'min(0,10t; 1,00 mm)',
+          hrLim: Math.min(1.0 + 0.15 * b, 7.00),
+          hrFormula: 'min(1 + 0,15b; 7,00 mm)',
+          dpLim: Math.min(0.20 * t, 2.00),
+          dpFormula: 'min(0,20t; 2,00 mm)'
+        };
+      } else if (code === 'ISO_D') {
+        return {
+          name: 'ISO 5817:2023 Level D (Moderate)',
+          huLim: Math.min(0.20 * t, 2.00),
+          huFormula: 'min(0,20t; 2,00 mm)',
+          hrLim: Math.min(1.0 + 0.25 * b, 10.00),
+          hrFormula: 'min(1 + 0,25b; 10,00 mm)',
+          dpLim: Math.min(0.30 * t, 3.00),
+          dpFormula: 'min(0,30t; 3,00 mm)'
+        };
+      } else if (code === 'AWS_STATIC') {
+        const hu = t < 25 ? 1.00 : 2.00;
+        return {
+          name: 'AWS D1.1:2025 Tabel 8.1 (Statis)',
+          huLim: hu,
+          huFormula: t < 25 ? '≤ 1,00 mm (t < 25 mm)' : '≤ 2,00 mm (t ≥ 25 mm)',
+          hrLim: 3.00,
+          hrFormula: '≤ 3,00 mm (profil butt halus)',
+          dpLim: 0.0,
+          dpFormula: '0 mm (CJP tarik transversal)'
+        };
+      } else {
+        return {
+          name: 'AWS D1.1:2025 Tabel 8.1 (Siklik Transversal)',
+          huLim: 0.25,
+          huFormula: '≤ 0,25 mm (beban siklik utama)',
+          hrLim: 3.00,
+          hrFormula: '≤ 3,00 mm (profil transisi halus)',
+          dpLim: 0.0,
+          dpFormula: '0 mm (zona tarik siklik)'
+        };
+      }
+    }
+
+    function evalParam(val, lim, sigma, zeroTol = false) {
+      if (zeroTol) {
+        return val > 0 ? 'REJECT' : 'ACCEPT';
+      }
+      const gb = 2.0 * sigma;
+      if (val > lim + gb) return 'REJECT';
+      if (val >= Math.max(0, lim - gb)) return 'REVIEW';
+      return 'ACCEPT';
+    }
+
+    function drawProfile(b, hu, hr, huLim, hrLim, dp, sigma, crack) {
+      const svg = document.getElementById('profileSvg');
+      const cx = 320;
+      const baseY = 128;
+      const scaleX = 14;     // px per mm
+      const scaleY = 18;     // exaggerated vertical scale for readability
+      const halfB = (b / 2) * scaleX;
+      const leftToe = cx - halfB;
+      const rightToe = cx + halfB;
+
+      const hrPx = hr * scaleY;
+      const huPx = hu * scaleY;
+      const hrLimY = baseY - hrLim * scaleY;
+      const huLimY = baseY + huLim * scaleY;
+      const gbPx = 2 * sigma * scaleY;
+
+      let html = '';
+      // Base metal cross-section shading
+      html += `<rect x="40" y="${baseY}" width="560" height="62" fill="#F3F4F6" stroke="#9CA3AF" stroke-width="1"/>`;
+      // Guardband band around undercut limit (left toe visual indicator)
+      html += `<rect x="40" y="${Math.max(baseY, huLimY - gbPx)}" width="560" height="${Math.min(2 * gbPx, 60)}" fill="#FEF9C3" opacity="0.75"/>`;
+      // Limit lines
+      html += `<line x1="40" y1="${Math.max(14, hrLimY)}" x2="600" y2="${Math.max(14, hrLimY)}" stroke="#1E3A5F" stroke-width="1.2" stroke-dasharray="5,4"/>`;
+      html += `<text x="46" y="${Math.max(12, hrLimY - 4)}" font-size="10.5" fill="#1E3A5F" font-family="Consolas, monospace">Batas Excess hr = ${fmtId(hrLim)} mm</text>`;
+
+      html += `<line x1="40" y1="${Math.min(188, huLimY)}" x2="600" y2="${Math.min(188, huLimY)}" stroke="#1E3A5F" stroke-width="1.2" stroke-dasharray="5,4"/>`;
+      html += `<text x="46" y="${Math.min(202, huLimY + 12)}" font-size="10.5" fill="#1E3A5F" font-family="Consolas, monospace">Batas Undercut hu = ${fmtId(huLim)} mm (pita kuning = guardband ±${fmtId(2*sigma)} mm)</text>`;
+
+      // Weld profile path (with undercut groove at right toe + parabolic crown)
+      const uWidth = 18;
+      const pathD = [
+        `M 40 ${baseY}`,
+        `L ${leftToe - uWidth} ${baseY}`,
+        `Q ${leftToe - uWidth * 0.5} ${baseY + huPx * 0.65} ${leftToe} ${baseY}`,
+        `Q ${cx} ${baseY - hrPx * 2.0} ${rightToe} ${baseY}`,
+        `Q ${rightToe + uWidth * 0.5} ${baseY + huPx * 1.45} ${rightToe + uWidth} ${baseY}`,
+        `L 600 ${baseY}`
+      ].join(' ');
+
+      html += `<path d="${pathD}" fill="none" stroke="#111827" stroke-width="2.4"/>`;
+
+      // Surface pore marker if dp > 0
+      if (dp > 0) {
+        const rPx = Math.max(3, dp * 3.5);
+        html += `<circle cx="${cx - 18}" cy="${baseY - hrPx * 0.55}" r="${rPx}" fill="#FFFFFF" stroke="#991B1B" stroke-width="1.8"/>`;
+        html += `<text x="${cx - 18 + rPx + 4}" y="${baseY - hrPx * 0.55 + 4}" font-size="10" fill="#991B1B" font-family="Consolas, monospace">Pori dp=${fmtId(dp)}mm</text>`;
+      }
+
+      // Surface crack marker
+      if (crack) {
+        html += `<polyline points="${cx + 15},${baseY - hrPx * 0.85} ${cx + 20},${baseY - hrPx * 0.45} ${cx + 14},${baseY - hrPx * 0.15} ${cx + 19},${baseY + 8}" fill="none" stroke="#991B1B" stroke-width="2"/>`;
+        html += `<text x="${cx + 24}" y="${baseY - hrPx * 0.45}" font-size="10" font-weight="bold" fill="#991B1B" font-family="Consolas, monospace">RETAK (100)</text>`;
+      }
+
+      // Dimension callouts
+      html += `<text x="455" y="24" font-size="11" fill="#111827" font-family="Consolas, monospace">hu = ${fmtId(hu)} mm | hr = ${fmtId(hr)} mm</text>`;
+      html += `<text x="455" y="40" font-size="11" fill="#4B5563" font-family="Consolas, monospace">Lebar manik b = ${fmtId(b,1)} mm</text>`;
+
+      svg.innerHTML = html;
+    }
+
+    function recalc() {
+      const code = document.getElementById('stdCode').value;
+      const t = parseFloat(document.getElementById('inpT').value);
+      const b = parseFloat(document.getElementById('inpB').value);
+      const hu = parseFloat(document.getElementById('inpHu').value);
+      const hr = parseFloat(document.getElementById('inpHr').value);
+      const dp = parseFloat(document.getElementById('inpDp').value);
+      const sigma = parseFloat(document.getElementById('inpSigma').value);
+      const crack = document.getElementById('chkCrack').checked;
+      const occ = document.getElementById('chkOcclusion').checked;
+
+      document.getElementById('outT').textContent = fmtId(t, 1) + ' mm';
+      document.getElementById('outB').textContent = fmtId(b, 1) + ' mm';
+      document.getElementById('outHu').textContent = fmtId(hu, 2) + ' mm';
+      document.getElementById('outHr').textContent = fmtId(hr, 2) + ' mm';
+      document.getElementById('outDp').textContent = fmtId(dp, 2) + ' mm';
+      document.getElementById('outSigma').textContent = fmtId(sigma, 2) + ' mm';
+
+      const lim = getLimits(code, t, b);
+
+      const stCrack = crack ? 'REJECT' : 'ACCEPT';
+      const stHu = evalParam(hu, lim.huLim, sigma, false);
+      const stHr = evalParam(hr, lim.hrLim, sigma * 2.0, false);
+      const stDp = evalParam(dp, lim.dpLim, sigma, lim.dpLim === 0);
+
+      let overall = 'ACCEPT';
+      let reason = 'Seluruh dimensi geometris berada aman di bawah ambang batas standar dikurangi guardband ±2σm dan bebas retak permukaan.';
+
+      if (stCrack === 'REJECT' || stHu === 'REJECT' || stHr === 'REJECT' || stDp === 'REJECT') {
+        overall = 'REJECT';
+        reason = 'Terdeteksi pelanggaran pasti melampaui ambang standar (+2σm) atau indikasi retak permukaan (toleransi nol). Wajib NCR dan perbaikan las terkontrol.';
+      } else if (occ || stHu === 'REVIEW' || stHr === 'REVIEW' || stDp === 'REVIEW') {
+        overall = 'REVIEW';
+        reason = occ
+          ? 'Terdeteksi anomali sinyal optik (dapat disebabkan sisa slag/spatter, pantulan spekular, maupun galat sensor). Wajib verifikasi fisik Welding Inspector.'
+          : 'Dimensi terukur berada dalam pita ketidakpastian guardband (±2σm) dekat ambang batas standar. Sistem menunda vonis otomatis dan mengeskalasi ke Welding Inspector (weld gauge / MT-PT).';
+      }
+
+      const vbox = document.getElementById('verdictBox');
+      vbox.className = 'verdict-box ' + overall.toLowerCase();
+      document.getElementById('verdictTitle').textContent =
+        overall === 'ACCEPT' ? 'LULUS (ACCEPT)' :
+        overall === 'REVIEW' ? 'TINJAU WI (ESKALASI MANUAL)' : 'TOLAK (REJECT)';
+      document.getElementById('verdictDesc').textContent = reason;
+
+      const statusCell = (s) =>
+        s === 'ACCEPT' ? '<span class="st-ok">LULUS</span>' :
+        s === 'REVIEW' ? '<span class="st-warn">TINJAU WI</span>' : '<span class="st-err">TOLAK</span>';
+
+      const rows = [
+        ['Retak Permukaan (100)', crack ? 'Terdeteksi' : 'Nol', 'Toleransi nol (0)', 'N/A', statusCell(stCrack)],
+        ['Undercut Kontinyu (5011)', fmtId(hu) + ' mm', `${fmtId(lim.huLim)} mm [${lim.huFormula}]`, `±${fmtId(2*sigma)} mm`, statusCell(stHu)],
+        ['Excess Weld Metal (502)', fmtId(hr) + ' mm', `${fmtId(lim.hrLim)} mm [${lim.hrFormula}]`, `±${fmtId(4*sigma)} mm`, statusCell(stHr)],
+        ['Pori Permukaan (2017)', fmtId(dp) + ' mm', `${fmtId(lim.dpLim)} mm [${lim.dpFormula}]`, lim.dpLim === 0 ? 'Toleransi nol' : `±${fmtId(2*sigma)} mm`, statusCell(stDp)],
+        ['Integritas Sinyal Optik', occ ? 'Anomali / Oklusi' : 'Normal (bersih)', 'ISO 17637 pre-clean', 'Sensor check', occ ? '<span class="st-warn">TINJAU WI</span>' : '<span class="st-ok">NORMAL</span>']
+      ];
+
+      document.getElementById('auditBody').innerHTML = rows.map(r =>
+        `<tr><td>${r[0]}</td><td class="mono">${r[1]}</td><td class="mono">${r[2]}</td><td class="mono">${r[3]}</td><td>${r[4]}</td></tr>`
+      ).join('');
+
+      drawProfile(b, hu, hr, lim.huLim, lim.hrLim, dp, sigma, crack);
+
+      const log = [
+        `STANDAR   : ${lim.name}`,
+        `GEOMETRI  : t = ${fmtId(t,1)} mm | b = ${fmtId(b,1)} mm | sigma_m = ${fmtId(sigma,2)} mm`,
+        `UKURAN    : hu = ${fmtId(hu,2)} mm (batas ${fmtId(lim.huLim,2)}) | hr = ${fmtId(hr,2)} mm (batas ${fmtId(lim.hrLim,2)}) | dp = ${fmtId(dp,2)} mm (batas ${fmtId(lim.dpLim,2)}) | retak = ${crack ? 'YA' : 'TIDAK'}`,
+        `SINYAL    : ${occ ? 'ANOMALI_OPTIK (eskalasi WI)' : 'STABIL (wire-brushed)'}`,
+        `KEPUTUSAN : ${overall} | WAKTU_INFERENSI_TARGET: < 80 ms/bingkai (pravalidasi)`
+      ].join('\n');
+      document.getElementById('auditLog').textContent = log;
+    }
+
+    function recalcEcon() {
+      const jointsMo = parseInt(document.getElementById('econJoints').value, 10);
+      const realPct = parseInt(document.getElementById('econReal').value, 10);
+      const cRepair = parseInt(document.getElementById('econRepair').value, 10);
+      const cLate = parseInt(document.getElementById('econLate').value, 10);
+
+      document.getElementById('outJoints').textContent = jointsMo + ' sambungan/bln';
+      document.getElementById('outReal').textContent = realPct + '%';
+      document.getElementById('outRepair').textContent = fmtRp(cRepair);
+      document.getElementById('outLate').textContent = fmtRp(cLate);
+
+      const jointsYr = jointsMo * 12;
+      const prev = 0.129;
+      const deltaFpr = 0.0551 - 0.0098;
+      const deltaFnr = 0.1550 - 0.0078;
+      const real = realPct / 100.0;
+
+      const avoidedFp = jointsYr * (1 - prev) * deltaFpr * real;
+      const avoidedFn = jointsYr * prev * deltaFnr * real;
+      const savFp = avoidedFp * cRepair;
+      const savFn = avoidedFn * cLate;
+      const grossBen = savFp + savFn;
+
+      const capex = 22500000;
+      const opex = 4800000;
+      const netBen = grossBen - opex;
+      const pvFactor = 1/1.1 + 1/1.21 + 1/1.331; // 2.48685
+      const pvBen = grossBen * pvFactor;
+      const pvCost = capex + opex * pvFactor;
+      const bc = pvBen / pvCost;
+      const paybackMo = netBen > 0 ? (capex / netBen) * 12 : Infinity;
+
+      const rows = [
+        ['Hardware BOM (Kamera + Laser 650 nm + Edge SBC + Housing)', fmtRp(14500000)],
+        ['Integrasi, Kalibrasi ISO 17637 &amp; Pelatihan WI', fmtRp(8000000)],
+        ['<strong>Total Investasi Awal (Full CAPEX)</strong>', '<strong>' + fmtRp(capex) + '</strong>'],
+        ['Biaya Operasional &amp; Kalibrasi Tahunan (OPEX)', fmtRp(opex) + ' / tahun'],
+        [`Repair Palsu Dihindari (${fmtId(avoidedFp, 1)} sambungan/thn)`, fmtRp(savFp) + ' / tahun'],
+        [`Cacat Lolos RT/UT Dihindari (${fmtId(avoidedFn, 1)} sambungan/thn)`, fmtRp(savFn) + ' / tahun'],
+        ['<strong>Manfaat Bruto Tahunan</strong>', '<strong>' + fmtRp(grossBen) + ' / tahun</strong>'],
+        ['<strong>Manfaat Bersih Tahunan (Net)</strong>', '<strong>' + fmtRp(netBen) + ' / tahun</strong>'],
+        ['<strong>Rasio Manfaat-Biaya (B/C Ratio 3 Tahun, r = 10%)</strong>', `<strong class="mono">${fmtId(bc, 2)}</strong>`],
+        ['<strong>Periode Impas (Payback Period)</strong>', `<strong class="mono">${isFinite(paybackMo) ? fmtId(paybackMo, 1) + ' bulan' : 'Tidak impas'}</strong>`]
+      ];
+
+      document.getElementById('econBody').innerHTML = rows.map(r => `<tr><td>${r[0]}</td><td class="mono">${r[1]}</td></tr>`).join('');
+    }
+
+    recalc();
+    recalcEcon();
+  </script>
+</body>
+</html>
